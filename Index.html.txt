@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TIMELESS | Luxury Watch Collection</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel (JSX変換用) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Noto+Sans+JP:wght@300;400;500&family=Shippori+Mincho:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+      /* Base Styles */
+      body {
+        background-color: #080808;
+        color: #e0e0e0;
+        font-family: 'Noto Sans JP', sans-serif;
+        overflow-x: hidden;
+      }
+      .font-serif { font-family: 'Shippori Mincho', serif; }
+      .font-display { font-family: 'Italiana', serif; }
+      
+      ::selection {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+      }
+
+      /* Custom Cursor Logic */
+      @media (min-width: 768px) {
+        .cursor-none-on-pc { cursor: none; }
+      }
+
+      :focus-visible {
+        outline: 1px solid rgba(255, 255, 255, 0.8);
+        outline-offset: 4px;
+        border-radius: 2px;
+      }
+
+      /* Animations */
+      @keyframes zoomSlow { 0% { transform: scale(1); } 100% { transform: scale(1.08); } }
+      @keyframes slideUp  { 0% { transform: translateY(100%); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+      @keyframes fadeIn  { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes slideRight { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+      @keyframes breathe { 0% { line-height: 1.8; letter-spacing: 0.05em; opacity: 0.8; } 100% { line-height: 1.85; letter-spacing: 0.06em; opacity: 1; } }
+
+      .underline-slide { position: relative; }
+      .underline-slide::after {
+        content: '';
+        position: absolute;
+        width: 0;
+        height: 1px;
+        bottom: -2px;
+        left: 0;
+        background-color: currentColor;
+        transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .underline-slide:hover::after { width: 100%; }
+
+      .typographic-breathing { animation: breathe 10s ease-in-out infinite alternate; }
+
+      .image-reveal-mask {
+        clip-path: polygon(0 100%, 100% 100%, 100% 100%, 0 100%);
+        transition: clip-path 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .in-view .image-reveal-mask { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+
+      .cinematic-filter {
+        filter: sepia(20%) contrast(110%) brightness(90%) saturate(80%);
+        transition: filter 0.5s ease;
+      }
+      .group:hover .cinematic-filter { filter: sepia(0%) contrast(100%) brightness(100%) saturate(100%); }
+
+      .hide-scrollbar::-webkit-scrollbar { display: none; }
+      .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+      /* Custom Cursor Follower */
+      .custom-cursor-follower.cursor-active .custom-cursor-follower-inner {
+        transform: scale(1.5);
+        background-color: rgba(255, 255, 255, 0.1);
+        border-color: transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+      /** =========================
+       * Icons (Lucide React Replacements)
+       ========================= */
+      const IconBase = ({ children, className, size = 24, ...props }) => (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+          {...props}
+        >
+          {children}
+        </svg>
+      );
+
+      const ArrowUp = (props) => <IconBase {...props}><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></IconBase>;
+      const Play = (props) => <IconBase {...props}><polygon points="5 3 19 12 5 21 5 3"/></IconBase>;
+      const Zap = (props) => <IconBase {...props}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></IconBase>;
+      const Users = (props) => <IconBase {...props}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></IconBase>;
+      const RefreshCw = (props) => <IconBase {...props}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></IconBase>;
+      const Gem = (props) => <IconBase {...props}><path d="M6 3h12l4 6-10 13L2 9Z"/></IconBase>;
+      const Settings = (props) => <IconBase {...props}><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></IconBase>;
+      const Heart = (props) => <IconBase {...props}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></IconBase>;
+      const Check = (props) => <IconBase {...props}><path d="M20 6 9 17l-5-5"/></IconBase>;
+      const Star = (props) => <IconBase {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></IconBase>;
+      const Clock = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></IconBase>;
+      const Shield = (props) => <IconBase {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></IconBase>;
+      const ChevronRight = (props) => <IconBase {...props}><path d="m9 18 6-6-6-6"/></IconBase>;
+      const Award = (props) => <IconBase {...props}><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></IconBase>;
+      const PenTool = (props) => <IconBase {...props}><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/><circle cx="11" cy="11" r="2"/></IconBase>;
+
+      /** =========================
+       * Hook: Intersection Observer
+       ========================= */
+      const useInView = (options) => {
+        const [isInView, setIsInView] = useState(false);
+        const ref = useRef(null);
+
+        const opts = useMemo(
+          () => ({
+            threshold: 0.1,
+            rootMargin: "0px 0px -50px 0px",
+            ...(options || {}),
+          }),
+          [options?.threshold, options?.rootMargin]
+        );
+
+        useEffect(() => {
+          const el = ref.current;
+          if (!el) return;
+
+          const observer = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) {
+              setIsInView(true);
+              observer.unobserve(entry.target);
+              observer.disconnect();
+            }
+          }, opts);
+
+          observer.observe(el);
+          return () => observer.disconnect();
+        }, [opts]);
+
+        return [ref, isInView];
+      };
+
+      /** =========================
+       * Hook: Custom Cursor (PC only)
+       ========================= */
+      const useCustomCursor = () => {
+        const cursorRef = useRef(null);
+        const followerRef = useRef(null);
+
+        useEffect(() => {
+          if (!window.matchMedia("(pointer: fine)").matches) return;
+
+          let raf = 0;
+          let targetX = 0, targetY = 0;
+          let fx = 0, fy = 0;
+          let isFirstMove = true;
+
+          const animate = () => {
+            fx += (targetX - fx) * 0.18;
+            fy += (targetY - fy) * 0.18;
+            if (followerRef.current) {
+              followerRef.current.style.transform = `translate3d(${fx}px, ${fy}px, 0)`;
+            }
+            raf = requestAnimationFrame(animate);
+          };
+
+          const moveCursor = (e) => {
+            targetX = e.clientX;
+            targetY = e.clientY;
+            if (cursorRef.current) {
+              cursorRef.current.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
+            }
+            if (isFirstMove) {
+              fx = targetX;
+              fy = targetY;
+              isFirstMove = false;
+            }
+          };
+
+          const handleMouseOver = (e) => {
+            const active =
+              e.target.closest("button") ||
+              e.target.closest("a") ||
+              e.target.closest(".cursor-hover") ||
+              e.target.closest(".interactive-prevent");
+            if (active) followerRef.current?.classList.add("cursor-active");
+            else followerRef.current?.classList.remove("cursor-active");
+          };
+
+          window.addEventListener("mousemove", moveCursor);
+          window.addEventListener("mouseover", handleMouseOver);
+          raf = requestAnimationFrame(animate);
+
+          return () => {
+            window.removeEventListener("mousemove", moveCursor);
+            window.removeEventListener("mouseover", handleMouseOver);
+            cancelAnimationFrame(raf);
+          };
+        }, []);
+
+        return { cursorRef, followerRef };
+      };
+
+      const NoiseOverlay = () => (
+        <div className="fixed inset-0 pointer-events-none z-[9999] opacity-[0.03] mix-blend-overlay">
+          <svg className="w-full h-full">
+            <filter id="noise">
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency="0.8"
+                numOctaves="3"
+                stitchTiles="stitch"
+              />
+            </filter>
+            <rect width="100%" height="100%" filter="url(#noise)" />
+          </svg>
+        </div>
+      );
+
+      const CustomCursor = () => {
+        const { cursorRef, followerRef } = useCustomCursor();
+        return (
+          <>
+            <div
+              ref={cursorRef}
+              className="fixed top-0 left-0 w-2 h-2 bg-white rounded-full pointer-events-none z-[10000] mix-blend-difference -translate-x-1/2 -translate-y-1/2 hidden md:block"
+              style={{ willChange: "transform" }}
+            />
+            <div
+              ref={followerRef}
+              className="fixed top-0 left-0 pointer-events-none z-[9999] -translate-x-1/2 -translate-y-1/2 hidden md:block custom-cursor-follower"
+              style={{ willChange: "transform" }}
+            >
+              <div className="w-10 h-10 border border-white/30 rounded-full transition-all duration-300 ease-out custom-cursor-follower-inner" />
+            </div>
+          </>
+        );
+      };
+
+      const FadeIn = ({ children, delay = 0, className = "", direction = "up" }) => {
+        const [ref, isInView] = useInView();
+        const translateClass =
+          direction === "up"
+            ? "translate-y-12"
+            : direction === "down"
+            ? "-translate-y-12"
+            : direction === "right"
+            ? "-translate-x-12"
+            : "translate-y-0";
+
+        return (
+          <div
+            ref={ref}
+            style={{ transitionDelay: `${delay}ms` }}
+            className={`transition-all duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] transform ${
+              isInView
+                ? "opacity-100 translate-y-0 translate-x-0 blur-0"
+                : `opacity-0 ${translateClass} blur-[2px]`
+            } ${className}`}
+          >
+            {children}
+          </div>
+        );
+      };
+
+      const StaggerContainer = ({ children, className = "", staggerDelay = 100 }) => {
+        const [ref, isInView] = useInView();
+        return (
+          <div ref={ref} className={className}>
+            {React.Children.map(children, (child, index) => {
+              if (!React.isValidElement(child)) return child;
+              return React.cloneElement(child, {
+                className: `${
+                  child.props.className || ""
+                } transition-all duration-[1s] ease-[cubic-bezier(0.22,1,0.36,1)] transform ${
+                  isInView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-12"
+                }`,
+                style: { transitionDelay: `${index * staggerDelay}ms` },
+              });
+            })}
+          </div>
+        );
+      };
+
+      /** =========================
+       * Routing Logic
+       ========================= */
+      const normalizeRoute = (p) => {
+        const v = (p || "").trim();
+        if (!v) return "home";
+        const allowed = new Set([
+          "home", "collection", "collection-classic", "collection-modern", 
+          "collection-future", "about", "support", "contact"
+        ]);
+        return allowed.has(v) ? v : "home";
+      };
+
+      const normalizeSeries = (s) => {
+        const v = (s || "").trim().toLowerCase();
+        const allowed = new Set(["classic", "modern", "future"]);
+        return allowed.has(v) ? v : "";
+      };
+
+      const readRouteFromURL = () => {
+        const url = new URL(window.location.href);
+        const p = url.searchParams.get("p");
+        return normalizeRoute(p);
+      };
+
+      const readSeriesFromURL = () => {
+        const url = new URL(window.location.href);
+        return normalizeSeries(url.searchParams.get("s"));
+      };
+
+      const writeRouteToURL = (route, series = "") => {
+        const url = new URL(window.location.href);
+        if (route === "home") {
+          url.searchParams.delete("p");
+          url.searchParams.delete("s");
+        } else {
+          url.searchParams.set("p", route);
+          if (series) url.searchParams.set("s", series);
+          else url.searchParams.delete("s");
+        }
+        window.history.pushState(null, "", url.toString());
+      };
+
+      /** =========================
+       * Data Constants
+       ========================= */
+      const SERIES_SECTIONS = {
+        classic: {
+          ref: "TL-01",
+          material: "Sapphire / Polished Steel",
+          power: "72 Hours",
+          storyTitle: "変わらないものが、強い。",
+          storyLead:
+            "目立つためではなく、信頼のために。Classic Seriesは、時代のノイズから距離を置き、静かに“基準”になっていく一本です。",
+          storyBody: [
+            "腕時計の価値は、瞬間のときめきだけでは決まりません。毎日の生活に溶け込み、ふと視線を落としたときに「これでいい」と思えるかどうか。",
+            "Classicは、線の太さや余白、光の反射を“足し引き”で整え、長く使うほど自分に馴染むバランスを優先しました。",
+            "時間を急かさない。けれど、背筋は整う。そんな感覚を手首に残します。",
+          ],
+          pullQuote: "“静かに整う”という満足を、毎日の動作の中に。",
+          pillars: [
+            { k: "01", t: "Timeless Proportion", d: "派手さではなく、比率で魅せる。10年後も違和感のない輪郭設計。" },
+            { k: "02", t: "Refined Light", d: "磨きの面を必要最小限に。光を上品に受け止める仕上げ。" },
+            { k: "03", t: "Wearable Balance", d: "着けた瞬間より、着け続けた後に良さが増す重心設計。" },
+          ],
+          scenes: [
+            { t: "Formal", d: "スーツの袖口に“主張しない強さ”を添える。" },
+            { t: "Daily", d: "日常の選択に、迷いが減る一本として。" },
+            { t: "Milestone", d: "節目の記憶を、長く使える形で残す。" },
+          ],
+        },
+        modern: {
+          ref: "TL-02",
+          material: "Sapphire / Matte Finish",
+          power: "72 Hours",
+          storyTitle: "都市の速度に、余白をつくる。",
+          storyLead:
+            "Modern Seriesは、情報が多すぎる日常で“選ばない自由”をつくる腕時計です。整然とした佇まいが、思考のノイズを減らします。",
+          storyBody: [
+            "私たちは日々、通知・予定・比較の中で生きています。だからこそ、身につけるものは“静かであること”が価値になる。",
+            "Modernは、装飾を削ぎ落とし、面と影のコントラストで輪郭をつくりました。視線を奪うのではなく、気持ちを戻すデザインです。",
+            "会議の合間、移動中、作業の集中。どんな瞬間にも馴染み、あなたのペースを守ります。",
+          ],
+          pullQuote: "“選ぶ回数を減らす”と、時間は増えていく。",
+          pillars: [
+            { k: "01", t: "Quiet Minimal", d: "情報量を抑え、視線の停止点を設計。見るたびに落ち着く構図。" },
+            { k: "02", t: "Matte Texture", d: "反射を抑えた質感で、都会の光を柔らかく受け止める。" },
+            { k: "03", t: "Urban Fit", d: "薄さと装着感を優先。長時間でも疲れにくい日常仕様。" },
+          ],
+          scenes: [
+            { t: "Business", d: "会議中、視線を落とす“静かな儀式”に。" },
+            { t: "Creative", d: "制作・執筆など、集中を邪魔しない存在感。" },
+            { t: "Travel", d: "移動の多い日でも、軽さが味方になる。" },
+          ],
+        },
+        future: {
+          ref: "TL-03",
+          material: "Sapphire / High-Strength Alloy",
+          power: "72 Hours",
+          storyTitle: "“次”を選ぶ人のために。",
+          storyLead:
+            "Future Seriesは、腕時計の役割を“時間表示”から一歩進めます。新しさは派手さではなく、思想の更新として表現します。",
+          storyBody: [
+            "未来的とは、光ることでも尖ることでもありません。価値観が更新されること。自分の生活をどう設計するか、という姿勢のこと。",
+            "Futureは、構造の美しさや素材の表情を、見せる/隠すのバランスで整えました。新しいのに、長く使える。",
+            "テクノロジーが進んでも、“自分の意思で時間を扱う”という本質は変わらない。その軸を手首に置くシリーズです。",
+          ],
+          pullQuote: "新しさは、派手さではなく“設計思想”で伝える。",
+          pillars: [
+            { k: "01", t: "Architectural Detail", d: "構造美を感じるディテール。近づいて初めて分かる情報密度。" },
+            { k: "02", t: "Material Expression", d: "素材の表情を活かし、光の変化で“表情”が変わる設計。" },
+            { k: "03", t: "Next Standard", d: "流行の先ではなく、基準の更新へ。長期視点のデザイン。" },
+          ],
+          scenes: [
+            { t: "Innovation", d: "新しい挑戦の“相棒”として気持ちを上げる。" },
+            { t: "Night City", d: "夜の光の中で、輪郭が立つ上品な存在感。" },
+            { t: "Weekend", d: "服を選ばず、いつものスタイルを一段上げる。" },
+          ],
+        },
+      };
+
+      /** =========================
+       * Sub Components
+       ========================= */
+      const ImageReveal = ({ src, alt, className }) => {
+        const [ref, isInView] = useInView({ threshold: 0.2 });
+        return (
+          <div
+            ref={ref}
+            className={`w-full h-full overflow-hidden ${isInView ? "in-view" : ""}`}
+          >
+            <div className="image-reveal-mask w-full h-full">
+              <img
+                src={src}
+                alt={alt}
+                loading="lazy"
+                decoding="async"
+                className={className}
+              />
+            </div>
+          </div>
+        );
+      };
+
+      const TechItem = ({ label, title, desc, icon: Icon, index }) => {
+        const [ref, isInView] = useInView({ threshold: 0.5 });
+        return (
+          <div
+            ref={ref}
+            className="group relative pl-10 border-l border-white/10 hover:border-white/50 transition-colors duration-700 py-4"
+          >
+            <div
+              className={`absolute left-[-1px] top-0 bottom-0 w-[1px] bg-white transition-all duration-1000 ease-in-out ${
+                isInView ? "h-full" : "h-0"
+              }`}
+              style={{ transitionDelay: `${index * 200}ms` }}
+            />
+            <div
+              className={`transition-all duration-1000 transform ${
+                isInView ? "opacity-100 translate-x-0" : "opacity-0 translate-x-8"
+              }`}
+              style={{ transitionDelay: `${index * 200 + 100}ms` }}
+            >
+              <p className="text-[10px] text-gray-500 uppercase tracking-[0.25em] mb-2 flex items-center gap-3">
+                <Icon size={12} className="text-gray-400" /> {label}
+              </p>
+              <h3 className="text-xl text-gray-200 mb-2 font-light">{title}</h3>
+              <p className="text-xs text-gray-600 leading-relaxed max-w-md">{desc}</p>
+            </div>
+          </div>
+        );
+      };
+
+      const LifestyleCard = ({ time, title, desc, img, delay = 0 }) => {
+        const [ref, isInView] = useInView({ threshold: 0.1 });
+        return (
+          <div
+            ref={ref}
+            style={{ transitionDelay: `${delay}ms` }}
+            className={`interactive-prevent relative h-[600px] overflow-hidden group transition-all duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] transform ${
+              isInView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-20"
+            }`}
+          >
+            <img
+              src={img}
+              alt={title}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover transition-transform duration-[2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 grayscale group-hover:grayscale-0 cinematic-filter"
+            />
+            <div className="absolute inset-0 bg-black/50 group-hover:bg-black/20 transition-colors duration-700" />
+            <div className="absolute inset-0 p-10 flex flex-col justify-between">
+              <p className="text-[10px] text-white/60 font-mono tracking-widest">{time}</p>
+              <div className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-700">
+                <h3 className="font-display text-3xl text-white mb-4">{title}</h3>
+                <div className="overflow-hidden h-0 group-hover:h-auto transition-all duration-700 opacity-0 group-hover:opacity-100">
+                  <p className="text-xs text-gray-300 pt-4 border-t border-white/20 tracking-wide leading-relaxed">{desc}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const SiteFooter = ({ navigate }) => (
+        <footer className="bg-[#050505] py-20 px-6 border-t border-white/5 text-sm relative z-20">
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-10">
+            <div className="text-center md:text-left">
+              <h3
+                className="font-display text-2xl text-white mb-4 tracking-[0.2em] cursor-pointer hover:opacity-80 transition-opacity interactive-prevent"
+                onClick={() => navigate("/")}
+              >
+                TIMELESS
+              </h3>
+              <p className="text-gray-600 text-xs tracking-wide">時間を大切にする人のための、腕時計。</p>
+            </div>
+            <div className="flex gap-10 text-gray-500">
+              {[
+                { label: "Collection", to: "/collection" },
+                { label: "About", to: "/about" },
+                { label: "Support", to: "/support" },
+                { label: "Contact", to: "/contact" },
+              ].map((link) => (
+                <button
+                  type="button"
+                  key={link.label}
+                  onClick={() => navigate(link.to)}
+                  className="interactive-prevent hover:text-white transition-colors underline-slide text-xs tracking-widest uppercase"
+                >
+                  {link.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="interactive-prevent p-4 border border-white/10 rounded-full hover:bg-white/10 transition-colors group"
+            >
+              <ArrowUp size={20} className="text-gray-500 group-hover:text-white" />
+            </button>
+          </div>
+          <div className="max-w-7xl mx-auto mt-16 text-center text-[10px] text-gray-800 tracking-widest uppercase">
+            &copy; 2024 TIMELESS Watch Co. All rights reserved.
+          </div>
+        </footer>
+      );
+
+      const PageShell = ({ title, subtitle, children, navigate }) => (
+        <main className="pt-32 md:pt-40 px-6 pb-24 bg-[#080808]">
+          <div className="max-w-5xl mx-auto">
+            <div className="mb-12 flex items-center justify-between gap-6">
+              <div>
+                <h1 className="font-display text-4xl md:text-5xl text-white tracking-wider">{title}</h1>
+                <p className="text-gray-500 mt-4 text-sm md:text-base">{subtitle}</p>
+              </div>
+              <button
+                type="button"
+                className="interactive-prevent px-6 py-3 border border-white/15 text-gray-300 text-xs tracking-[0.2em] uppercase hover:border-white/40 hover:text-white transition-colors"
+                onClick={() => navigate("/")}
+              >
+                Back to Home
+              </button>
+            </div>
+            <div className="border border-white/10 bg-[#0a0a0a]/40 backdrop-blur-md p-8 md:p-12">
+              {children}
+            </div>
+          </div>
+        </main>
+      );
+
+      const CollectionPage = ({ navigate }) => {
+        const classicRef = useRef(null);
+        const modernRef = useRef(null);
+        const futureRef = useRef(null);
+
+        useEffect(() => {
+          const s = readSeriesFromURL();
+          const map = {
+            classic: classicRef,
+            modern: modernRef,
+            future: futureRef,
+          };
+          const target = map[s]?.current;
+          if (!target) return;
+          const y = target.getBoundingClientRect().top + window.scrollY - 140;
+          window.scrollTo({ top: y, behavior: "smooth" });
+        }, []);
+
+        return (
+          <PageShell
+            title="Collection"
+            subtitle="TIMELESSの哲学から選ぶ、3つのシリーズ。"
+            navigate={navigate}
+          >
+            <div className="grid md:grid-cols-3 gap-8">
+              {[
+                {
+                  key: "classic",
+                  ref: classicRef,
+                  name: "Classic Series",
+                  desc: "普遍の美しさ。長く寄り添う一本。",
+                  price: "From $800",
+                },
+                {
+                  key: "modern",
+                  ref: modernRef,
+                  name: "Modern Series",
+                  desc: "都市に馴染む、静かなミニマル。",
+                  price: "From $950",
+                },
+                {
+                  key: "future",
+                  ref: futureRef,
+                  name: "Future Series",
+                  desc: "腕時計の可能性を拡張する提案。",
+                  price: "From $1,200",
+                },
+              ].map((p) => (
+                <div
+                  key={p.name}
+                  ref={p.ref}
+                  className="border border-white/10 p-6 hover:border-white/25 transition-colors"
+                >
+                  <h3 className="font-display text-2xl text-white">{p.name}</h3>
+                  <p className="text-gray-500 text-sm mt-3 leading-relaxed">{p.desc}</p>
+                  <p className="text-gray-300 text-xs mt-6 tracking-widest uppercase">{p.price}</p>
+                  <button
+                    type="button"
+                    className="interactive-prevent mt-6 w-full py-3 bg-white text-black text-xs tracking-[0.25em] uppercase hover:bg-gray-200 transition-colors"
+                    onClick={() => navigate("collection-" + p.key)}
+                  >
+                    View Details
+                  </button>
+                </div>
+              ))}
+            </div>
+          </PageShell>
+        );
+      };
+
+      const AboutPage = ({ navigate }) => (
+        <PageShell
+          title="About"
+          subtitle="なぜTIMELESSは“時間”ではなく“生き方”を刻むのか。"
+          navigate={navigate}
+        >
+          <div className="space-y-6 text-gray-400 leading-loose text-sm md:text-base">
+            <p>私たちは、腕時計を“時刻表示の道具”ではなく、価値観を纏うプロダクトとして捉えています。</p>
+            <p>速さではなく密度。流行ではなく普遍。日常の選択を静かに支える存在を目指しています。</p>
+            <p className="text-gray-300 font-serif text-lg border-l border-white/10 pl-6 italic">“静かな誇り”を手首に。</p>
+          </div>
+        </PageShell>
+      );
+
+      const SupportPage = ({ navigate }) => (
+        <PageShell
+          title="Support"
+          subtitle="長く使うための、長く付き合えるサポート体制。"
+          navigate={navigate}
+        >
+          <div className="space-y-8">
+            {[
+              { t: "Warranty", d: "5年間の品質保証。万一の不具合も安心。" },
+              { t: "Maintenance", d: "専門技師によるオーバーホール対応。" },
+              { t: "Concierge", d: "オーナー専用の問い合わせ窓口を用意。" },
+            ].map((x) => (
+              <div key={x.t} className="border border-white/10 p-6 hover:border-white/25 transition-colors">
+                <h3 className="text-white font-serif text-xl">{x.t}</h3>
+                <p className="text-gray-500 text-sm mt-3 leading-relaxed">{x.d}</p>
+              </div>
+            ))}
+          </div>
+        </PageShell>
+      );
+
+      const ContactPage = ({ navigate }) => (
+        <PageShell
+          title="Contact"
+          subtitle="ご質問・ご相談はこちらから。"
+          navigate={navigate}
+        >
+          <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
+            <div>
+              <label className="block text-xs tracking-widest uppercase text-gray-500 mb-2">Name</label>
+              <input className="w-full bg-black/30 border border-white/10 px-4 py-3 text-gray-200 outline-none focus:border-white/30" />
+            </div>
+            <div>
+              <label className="block text-xs tracking-widest uppercase text-gray-500 mb-2">Email</label>
+              <input className="w-full bg-black/30 border border-white/10 px-4 py-3 text-gray-200 outline-none focus:border-white/30" />
+            </div>
+            <div>
+              <label className="block text-xs tracking-widest uppercase text-gray-500 mb-2">Message</label>
+              <textarea rows={5} className="w-full bg-black/30 border border-white/10 px-4 py-3 text-gray-200 outline-none focus:border-white/30" />
+            </div>
+            <button
+              type="button"
+              className="interactive-prevent w-full py-4 bg-white text-black text-xs tracking-[0.25em] uppercase hover:bg-gray-200 transition-colors"
+            >
+              Send
+            </button>
+            <p className="text-[11px] text-gray-600 leading-relaxed">※ 現状はダミーフォームです（送信処理は未接続）。</p>
+          </form>
+        </PageShell>
+      );
+
+      const SeriesDetailPage = ({ navigate, title, subtitle, heroImg, statement, sections }) => (
+        <main className="pt-32 md:pt-40 px-6 pb-24 bg-[#080808]">
+          <div className="max-w-6xl mx-auto">
+            <div className="mb-10 flex items-center justify-between gap-6">
+              <div>
+                <h1 className="font-display text-4xl md:text-5xl text-white tracking-wider">{title}</h1>
+                <p className="text-gray-500 mt-4 text-sm md:text-base">{subtitle}</p>
+              </div>
+              <button
+                type="button"
+                className="interactive-prevent px-6 py-3 border border-white/15 text-gray-300 text-xs tracking-[0.2em] uppercase hover:border-white/40 hover:text-white transition-colors"
+                onClick={() => navigate("/collection")}
+              >
+                Back to Collection
+              </button>
+            </div>
+            <div className="relative overflow-hidden border border-white/10 bg-[#0a0a0a]/40 backdrop-blur-md">
+              <div className="relative h-[420px] md:h-[520px] overflow-hidden">
+                <img src={heroImg} alt={title} className="w-full h-full object-cover opacity-70 cinematic-filter" loading="lazy" decoding="async" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-black/20 to-black/10" />
+                <div className="absolute bottom-10 left-10 right-10">
+                  <p className="font-serif text-2xl md:text-3xl text-gray-200 leading-relaxed">{statement}</p>
+                </div>
+              </div>
+              <div className="p-8 md:p-12 space-y-14">
+                <div className="grid md:grid-cols-3 gap-8">
+                  {[
+                    { k: "Reference", v: sections.ref },
+                    { k: "Material", v: sections.material },
+                    { k: "Power Reserve", v: sections.power },
+                  ].map((x) => (
+                    <div key={x.k} className="border border-white/10 p-6 hover:border-white/25 transition-colors">
+                      <p className="text-[10px] tracking-[0.25em] uppercase text-gray-500">{x.k}</p>
+                      <p className="mt-3 text-gray-200 tracking-wide">{x.v}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="grid md:grid-cols-5 gap-10 items-start border-t border-white/10 pt-12">
+                  <div className="md:col-span-2">
+                    <p className="text-[10px] tracking-[0.35em] uppercase text-gray-500">Story</p>
+                    <h2 className="mt-4 font-serif text-2xl md:text-3xl text-gray-200 leading-relaxed">{sections.storyTitle}</h2>
+                    <p className="mt-6 text-gray-500 text-sm leading-loose">{sections.storyLead}</p>
+                  </div>
+                  <div className="md:col-span-3 space-y-6 text-gray-400 text-sm md:text-base leading-loose">
+                    {sections.storyBody.map((p, i) => <p key={i}>{p}</p>)}
+                    <p className="text-gray-300 font-serif text-lg border-l border-white/10 pl-6 italic">{sections.pullQuote}</p>
+                  </div>
+                </div>
+                <div className="border-t border-white/10 pt-12">
+                  <p className="text-[10px] tracking-[0.35em] uppercase text-gray-500 mb-8">Design Pillars</p>
+                  <div className="grid md:grid-cols-3 gap-8">
+                    {sections.pillars.map((x) => (
+                      <div key={x.t} className="bg-black/20 border border-white/10 p-6 hover:border-white/25 transition-colors">
+                        <p className="text-[10px] tracking-[0.25em] uppercase text-gray-500">{x.k}</p>
+                        <h3 className="mt-3 text-white font-serif text-xl">{x.t}</h3>
+                        <p className="mt-3 text-gray-500 text-sm leading-relaxed">{x.d}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="border-t border-white/10 pt-12">
+                  <p className="text-[10px] tracking-[0.35em] uppercase text-gray-500 mb-8">Recommended Scenes</p>
+                  <div className="grid md:grid-cols-3 gap-8">
+                    {sections.scenes.map((s) => (
+                      <div key={s.t} className="border border-white/10 p-6 hover:border-white/25 transition-colors">
+                        <p className="text-gray-200 font-medium tracking-wide">{s.t}</p>
+                        <p className="mt-3 text-gray-500 text-sm leading-relaxed">{s.d}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="border-t border-white/10 pt-12 space-y-4">
+                  <button
+                    type="button"
+                    className="interactive-prevent w-full py-4 bg-white text-black text-xs tracking-[0.25em] uppercase hover:bg-gray-200 transition-colors"
+                    onClick={() => navigate("/contact")}
+                  >
+                    Inquire
+                  </button>
+                  <p className="text-[11px] text-gray-600 leading-relaxed">※ これはデモ導線です（購入・在庫は未接続）。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      );
+
+      /** =========================
+       * Main App Component
+       ========================= */
+      const App = () => {
+        const [scrolled, setScrolled] = useState(false);
+        const [route, setRoute] = useState("home");
+        const heroRef = useRef(null);
+        const headerRef = useRef(null);
+        const sectionRefs = {
+          collection: useRef(null),
+          philosophy: useRef(null),
+          stores: useRef(null),
+        };
+
+        useEffect(() => {
+          setRoute(readRouteFromURL());
+          const onPop = () => setRoute(readRouteFromURL());
+          window.addEventListener("popstate", onPop);
+          return () => window.removeEventListener("popstate", onPop);
+        }, []);
+
+        const navigate = useCallback((path, series = "") => {
+          const cleaned = String(path || "/").replace(/^\/+/, "").replace(/\/+$/, "");
+          const next = cleaned === "" ? "home" : normalizeRoute(cleaned);
+          writeRouteToURL(next, series);
+          setRoute(next);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }, []);
+
+        const scrollToSection = useCallback((key) => {
+          const el = sectionRefs[key]?.current;
+          if (!el) return;
+          const headerH = headerRef.current?.offsetHeight ?? 0;
+          const y = el.getBoundingClientRect().top + window.scrollY - headerH - 12;
+          window.scrollTo({ top: y, behavior: "smooth" });
+        }, []);
+
+        const goHomeAndScroll = useCallback((key) => {
+          navigate("/");
+          requestAnimationFrame(() => setTimeout(() => scrollToSection(key), 50));
+        }, [navigate, scrollToSection]);
+
+        useEffect(() => {
+          const handler = (e) => {
+            if (route !== "home") return;
+            if (e.target.closest("button") || e.target.closest("a") || e.target.closest(".interactive-prevent")) return;
+            const sel = window.getSelection?.();
+            if (sel && String(sel).length > 0) return;
+            if (heroRef.current && !heroRef.current.contains(e.target)) return;
+            const sections = document.querySelectorAll("section[data-home-section='true']");
+            const currentScroll = window.scrollY;
+            const buffer = 50;
+            for (const section of sections) {
+              const top = section.getBoundingClientRect().top + window.scrollY;
+              if (top > currentScroll + buffer) {
+                window.scrollTo({ top, behavior: "smooth" });
+                break;
+              }
+            }
+          };
+          window.addEventListener("click", handler);
+          return () => window.removeEventListener("click", handler);
+        }, [route]);
+
+        useEffect(() => {
+          const onScroll = () => setScrolled(window.scrollY > 50);
+          window.addEventListener("scroll", onScroll);
+          return () => window.removeEventListener("scroll", onScroll);
+        }, []);
+
+        return (
+          <div className="min-h-screen bg-[#080808] text-[#e0e0e0] font-sans selection:bg-white/20 selection:text-white overflow-x-hidden cursor-none-on-pc">
+            <CustomCursor />
+            <NoiseOverlay />
+
+            <header
+              ref={headerRef}
+              className={`fixed top-0 left-0 right-0 z-50 transition-all duration-700 border-b border-transparent ${
+                scrolled ? "bg-[#080808]/80 backdrop-blur-xl py-4 border-white/5" : "bg-transparent py-8"
+              }`}
+            >
+              <div className="max-w-7xl mx-auto px-6 md:px-12 flex justify-between items-center">
+                <div
+                  className="font-display text-2xl tracking-[0.2em] text-white cursor-pointer mix-blend-difference z-50 hover:opacity-70 transition-opacity interactive-prevent"
+                  onClick={() => navigate("/")}
+                  role="button" tabIndex={0}
+                >
+                  TIMELESS
+                </div>
+                <nav className="hidden md:flex items-center gap-12 text-sm text-gray-400">
+                  {[
+                    { label: "Collection", key: "collection" },
+                    { label: "Philosophy", key: "philosophy" },
+                    { label: "Stores", key: "stores" },
+                  ].map((item) => (
+                    <button
+                      type="button"
+                      key={item.label}
+                      className="interactive-prevent hover:text-white transition-colors uppercase tracking-[0.15em] text-[10px] underline-slide"
+                      onClick={() => route === "home" ? scrollToSection(item.key) : goHomeAndScroll(item.key)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </nav>
+                <button type="button" className="text-white/80 hover:text-white transition-colors md:hidden interactive-prevent">
+                  <span className="sr-only">Menu</span>
+                  <div className="space-y-2">
+                    <div className="w-8 h-[1px] bg-current" />
+                    <div className="w-5 h-[1px] bg-current ml-auto" />
+                  </div>
+                </button>
+              </div>
+            </header>
+
+            {route === "home" && (
+              <>
+                <section ref={heroRef} data-home-section="true" className="relative h-screen w-full overflow-hidden bg-[#050505]">
+                  <div className="absolute inset-0 z-0">
+                    <div className="absolute inset-0 bg-black/30 z-10" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/40 to-transparent z-10" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-transparent to-black/20 z-10" />
+                    <img src="https://images.unsplash.com/photo-1614164185128-e4ec99c436d7?q=80&w=2574&auto=format&fit=crop" alt="Hero" className="w-full h-full object-cover opacity-60 animate-[zoomSlow_30s_infinite_alternate] cinematic-filter" />
+                  </div>
+                  <div className="absolute inset-0 z-0 flex items-center justify-center md:justify-start md:pl-24 overflow-hidden pointer-events-none">
+                    <span className="text-[15vw] font-display text-white/5 tracking-widest select-none blur-sm scale-105 leading-none opacity-50 mix-blend-overlay">TIMELESS</span>
+                  </div>
+                  <div className="relative z-20 h-full max-w-7xl mx-auto px-6 md:px-12 flex flex-col justify-center">
+                    <div className="max-w-4xl pt-20">
+                      <div className="overflow-hidden mb-10">
+                        <div className="flex items-center gap-6 opacity-0 animate-[slideUp_1s_0.2s_forwards]">
+                          <div className="w-16 h-[1px] bg-white/40" />
+                          <p className="text-[10px] md:text-xs text-gray-400 tracking-[0.4em] uppercase font-display">The New Standard</p>
+                        </div>
+                      </div>
+                      <h1 className="font-serif text-5xl md:text-7xl lg:text-8xl leading-[1.1] font-medium text-white mb-10">
+                        <span className="block overflow-hidden"><span className="block transform translate-y-full animate-[slideUp_1.2s_0.4s_forwards]">刻むのは、</span></span>
+                        <span className="block overflow-hidden"><span className="block transform translate-y-full animate-[slideUp_1.2s_0.6s_forwards] text-transparent bg-clip-text bg-gradient-to-r from-white via-gray-200 to-gray-500">時間ではない。</span></span>
+                      </h1>
+                      <p className="text-gray-400 text-sm md:text-lg font-light leading-loose max-w-lg opacity-0 animate-[fadeIn_1.2s_1.2s_forwards] mb-16 pl-1 mix-blend-plus-lighter">人生の密度を変える、一秒の重み。<br />静謐な時を纏う、TIMELESSコレクション。</p>
+                      <div className="flex flex-col sm:flex-row gap-8 opacity-0 animate-[fadeIn_1.2s_1.4s_forwards] items-start">
+                        <button type="button" className="interactive-prevent group relative px-12 py-5 bg-white text-black overflow-hidden transition-all duration-500 hover:shadow-[0_0_40px_rgba(255,255,255,0.2)]" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate("/collection"); }}>
+                          <span className="relative z-10 text-xs tracking-[0.2em] uppercase font-medium group-hover:text-black transition-colors font-display">Discover Collection</span>
+                          <div className="absolute inset-0 bg-gray-200 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]" />
+                        </button>
+                        <button type="button" className="interactive-prevent flex items-center gap-4 text-white/70 hover:text-white transition-colors group px-4 py-5">
+                          <div className="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center group-hover:border-white/80 group-hover:scale-110 transition-all duration-500">
+                            <Play size={12} className="ml-1 fill-current opacity-80" />
+                          </div>
+                          <span className="text-xs tracking-[0.2em] uppercase border-b border-transparent group-hover:border-white/50 transition-all font-display">Concept Movie</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section data-home-section="true" className="py-32 md:py-40 px-6 bg-[#080808]">
+                  <FadeIn className="max-w-4xl mx-auto text-center space-y-16">
+                    <p className="font-serif text-2xl md:text-4xl leading-relaxed text-gray-200">この腕時計は、<br /><span className="text-white/60">「今をどう生きるか」</span>を<br className="md:hidden" />問いかける存在です。</p>
+                    <div className="space-y-8 text-gray-500 font-light typographic-breathing text-sm md:text-base tracking-wider">
+                      <p>忙しない日常の中で、<br />時間はいつの間にか「消費するもの」になりました。</p>
+                      <p>私たちは、<br />時間を取り戻すための道具として、<br />この腕時計を設計しています。</p>
+                    </div>
+                  </FadeIn>
+                </section>
+
+                <section ref={sectionRefs.philosophy} data-home-section="true" className="py-32 px-6 bg-[#0a0a0a] relative overflow-hidden">
+                  <div className="absolute top-1/4 right-0 w-[800px] h-[800px] bg-blue-900/5 rounded-full blur-[150px] mix-blend-screen animate-pulse duration-[15s]" />
+                  <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-20 items-center">
+                    <div className="order-2 md:order-1 relative h-[600px] w-full px-4 md:px-0">
+                      <div className="absolute -inset-4 border border-white/5 translate-x-4 translate-y-4 z-0" />
+                      <ImageReveal src="https://i.imgur.com/3DVDgFn.jpeg" alt="Brand Concept" className="object-cover h-full w-full grayscale contrast-125 hover:grayscale-0 transition-all duration-[1.5s] relative z-10" />
+                    </div>
+                    <div className="order-1 md:order-2 space-y-10 pl-0 md:pl-10">
+                      <FadeIn>
+                        <h2 className="font-display text-4xl md:text-5xl mb-8 tracking-wide">Why We Build</h2>
+                      </FadeIn>
+                      <StaggerContainer className="space-y-8 text-gray-400 leading-loose text-sm md:text-base">
+                        <p>腕時計は、時間を知るための道具である前に、<br /><span className="relative inline-block group"><span className="relative z-10 text-gray-200 font-medium">「どう生きるか」を表す存在</span><span className="absolute bottom-1 left-0 w-full h-[1px] bg-white/30 -z-0 scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-700" /></span>だと、私たちは考えています。</p>
+                        <p>スマートフォンを見れば、いつでも正確な時刻は確認できます。<br />それでも、あえて腕時計を身につける理由。</p>
+                        <p>それは、<span className="text-white">自分の時間を、自分の意思で扱う</span>という姿勢であり、<br />何を選び、何を削ぎ落とすかという価値観そのものです。</p>
+                        <p className="pt-6 border-l border-white/10 pl-8 italic text-gray-500 font-serif text-lg">“静かな誇り”を感じられる一本を目指しました。</p>
+                      </StaggerContainer>
+                    </div>
+                  </div>
+                </section>
+
+                <section ref={sectionRefs.collection} data-home-section="true" className="py-32 px-6 bg-[#080808]">
+                  <FadeIn className="text-center mb-20">
+                    <h2 className="font-display text-4xl mb-4 tracking-wider">Collection</h2>
+                    <div className="w-px h-12 bg-gray-800 mx-auto my-6" />
+                    <p className="text-gray-500 text-sm tracking-widest uppercase">Select by Philosophy</p>
+                  </FadeIn>
+                  <StaggerContainer className="grid md:grid-cols-3 gap-12 max-w-7xl mx-auto" staggerDelay={200}>
+                    {[
+                      { title: "Classic Series", desc: "10年後、20年後も自然に似合う正統派。", img: "https://images.unsplash.com/photo-1524592094714-0f0654e20314?q=80&w=1999&auto=format&fit=crop", price: "$800", meta: { ref: "TL-01", material: "Sapphire / Steel", vibe: "Timeless Balance" }, seriesKey: "classic" },
+                      { title: "Modern Series", desc: "都市生活に調和する、ミニマルデザイン。", img: "https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3?q=80&w=1894&auto=format&fit=crop", price: "$950", meta: { ref: "TL-02", material: "Sapphire / Matte", vibe: "Quiet Minimal" }, seriesKey: "modern" },
+                      { title: "Future Series", desc: "腕時計の可能性を広げる、革新的なアプローチ。", img: "https://images.unsplash.com/photo-1508057198894-247b23fe5ade?q=80&w=2070&auto=format&fit=crop", price: "$1,200", meta: { ref: "TL-03", material: "Sapphire / Alloy", vibe: "New Standard" }, seriesKey: "future" },
+                    ].map((item, i) => (
+                      <div key={i} className="group interactive-prevent relative bg-transparent cursor-pointer">
+                        <div className="aspect-[3/4] overflow-hidden relative mb-6">
+                          <div className="absolute -inset-10 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"><div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.14),transparent_60%)]" /></div>
+                          <div className="absolute inset-0 border border-white/10 z-20 transition-all duration-700 group-hover:inset-4 group-hover:border-white/30" />
+                          <img src={item.img} alt={item.title} loading="lazy" decoding="async" className="object-cover w-full h-full transition-transform duration-[1.6s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 opacity-70 group-hover:opacity-100 cinematic-filter" />
+                          <div className="absolute inset-0 z-30 flex flex-col justify-end p-7">
+                            <div className="transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-700">
+                              <div className="flex items-center justify-between text-[10px] text-white/70 tracking-[0.25em] uppercase font-display"><span>{item.meta.ref}</span><span className="text-white/50">{item.meta.vibe}</span></div>
+                              <div className="mt-3 h-px w-full bg-white/15" />
+                              <p className="mt-3 text-[11px] text-white/65 tracking-wide">{item.meta.material}</p>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-center space-y-3">
+                          <h3 className="font-display text-2xl text-white group-hover:tracking-widest transition-all duration-700">{item.title}</h3>
+                          <p className="text-xs text-gray-500 font-light tracking-wide max-w-xs mx-auto">{item.desc}</p>
+                          <div className="pt-3 flex items-center justify-center gap-3">
+                            <span className="text-[11px] text-gray-500 tracking-[0.3em] uppercase">From</span>
+                            <span className="text-sm font-display tracking-widest border-b border-transparent group-hover:border-white/50 pb-1 transition-all">{item.price}</span>
+                          </div>
+                          <div className="pt-3 opacity-0 group-hover:opacity-100 transition-opacity duration-700">
+                            <button type="button" className="interactive-prevent text-[10px] tracking-[0.35em] uppercase text-white/60 underline-slide" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate("/collection", item.seriesKey); }}>View Series</button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </StaggerContainer>
+                </section>
+
+                <section data-home-section="true" className="relative py-32 px-6 bg-[#0c0c0c] overflow-hidden">
+                  <div className="absolute inset-0 pointer-events-none z-0">
+                    <div className="absolute inset-0 bg-center bg-cover opacity-[0.07] grayscale blur-[0.2px] cinematic-filter" style={{ backgroundImage: `url("https://i.imgur.com/nIP54Pc.jpeg")` }} />
+                    <div className="absolute inset-0 bg-[#0c0c0c]/75" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0c0c0c] via-[#0c0c0c]/40 to-[#0c0c0c]" />
+                    <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[900px] h-[500px] bg-white/5 blur-[120px] opacity-40 mix-blend-overlay" />
+                  </div>
+                  <div className="relative z-10">
+                    <div className="max-w-6xl mx-auto flex flex-col md:flex-row gap-20">
+                      <div className="md:w-1/3 pt-10">
+                        <FadeIn>
+                          <h2 className="font-display text-4xl mb-8 relative inline-block">Technology</h2>
+                          <p className="text-gray-500 leading-relaxed mb-8 text-sm tracking-wide">見えない部分こそ、腕時計の価値が現れる。<br />数字だけを誇るのではなく、日々の使用に耐え続けることを最優先に設計しました。</p>
+                          <div className="w-12 h-[1px] bg-white/20" />
+                        </FadeIn>
+                      </div>
+                      <div className="md:w-2/3 space-y-16">
+                        {[
+                          { label: "Precision", title: "安定した精度を維持する構造", icon: Settings, desc: "姿勢差による誤差を極限まで低減する独自のムーブメント設計。" },
+                          { label: "Power Reserve", title: "72時間のロングパワーリザーブ", icon: Clock, desc: "金曜日に外しても、月曜日の朝にまだ動いている安心感。" },
+                          { label: "Durability", title: "振動や衝撃を考慮した耐久設計", icon: Shield, desc: "日常のアクシデントから心臓部を守るショックアブソーバー。" },
+                        ].map((tech, i) => (
+                          <TechItem key={i} {...tech} index={i} />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section data-home-section="true" className="py-32 relative overflow-hidden">
+                  <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1612151624647-79aa80261159?q=80&w=2070&auto=format&fit=crop')] bg-cover bg-center md:bg-fixed opacity-[0.08]" />
+                  <div className="max-w-5xl mx-auto text-center relative z-10 px-6">
+                    <FadeIn>
+                      <h2 className="font-display text-4xl mb-16">Materials & Finish</h2>
+                    </FadeIn>
+                    <div className="relative group overflow-hidden border border-white/5 bg-[#0a0a0a]/40 backdrop-blur-md p-10 md:p-16 transition-colors duration-1000 hover:bg-[#0a0a0a]/60 hover:border-white/10">
+                      <div className="grid md:grid-cols-2 gap-12 items-center text-left">
+                        <div className="space-y-8">
+                          <div className="inline-block px-4 py-1.5 border border-white/20 text-[10px] tracking-[0.2em] text-gray-300 transition-transform duration-500 hover:bg-white hover:text-black">SAPPHIRE GLASS</div>
+                          <h3 className="text-3xl font-serif text-white leading-tight">傷を知らない、<br />永遠の透明度。</h3>
+                          <p className="text-gray-400 text-sm leading-8 font-light">ケースには、サファイアガラスと高強度素材を組み合わせています。日常使いでも傷がつきにくく、長年使用しても美しさを損なわないよう、細部まで仕上げにこだわりました。</p>
+                        </div>
+                        <div className="relative h-80 w-full overflow-hidden">
+                          <div className="absolute inset-0 border border-white/10 z-20 scale-95 opacity-0 group-hover:scale-100 group-hover:opacity-100 transition-all duration-700" />
+                          <img src="https://images.unsplash.com/photo-1596516109370-29001ec8ec36?q=80&w=2070&auto=format&fit=crop" alt="Material Detail" loading="lazy" decoding="async" className="object-cover w-full h-full transition-transform duration-[2s] group-hover:scale-110 grayscale group-hover:grayscale-0" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section data-home-section="true" className="py-32 px-6 bg-[#0c0c0c]">
+                  <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-20 items-center">
+                    <FadeIn direction="right">
+                      <div className="relative pl-6 pb-6">
+                        <div className="absolute top-0 left-0 w-full h-full border border-white/10 z-0" />
+                        <img src="https://images.unsplash.com/photo-1517463700628-5103184eac47?q=80&w=2069&auto=format&fit=crop" alt="Fit on Wrist" loading="lazy" decoding="async" className="w-full shadow-2xl opacity-90 relative z-10 cinematic-filter" />
+                      </div>
+                    </FadeIn>
+                    <StaggerContainer className="space-y-10">
+                      <h2 className="font-display text-4xl">Fit & Comfort</h2>
+                      <p className="text-xl md:text-2xl text-gray-200 font-serif leading-relaxed">良い腕時計は、<br />つけていることを忘れさせる。</p>
+                      <div className="space-y-8 pt-4">
+                        <div className="space-y-3">
+                          <div className="flex justify-between text-[10px] text-gray-500 uppercase tracking-[0.2em]"><span>Weight Balance</span><span>Optimized</span></div>
+                          <div className="h-[1px] w-full bg-gray-800 overflow-hidden"><div className="h-full bg-white w-[85%] animate-[slideRight_1.5s_ease-out]" /></div>
+                        </div>
+                        <div className="space-y-3">
+                          <div className="flex justify-between text-[10px] text-gray-500 uppercase tracking-[0.2em]"><span>Case Thickness</span><span>Slim Profile</span></div>
+                          <div className="h-[1px] w-full bg-gray-800 overflow-hidden"><div className="h-full bg-white w-[60%] animate-[slideRight_1.5s_ease-out_0.2s_both]" /></div>
+                        </div>
+                      </div>
+                      <p className="text-sm text-gray-500 leading-relaxed pt-4">手首に自然に収まり、一日中つけていても疲れにくい。<br />それが、この腕時計が選ばれ続ける理由の一つです。</p>
+                    </StaggerContainer>
+                  </div>
+                </section>
+
+                <section data-home-section="true" className="py-32 bg-[#080808] px-6">
+                  <FadeIn className="text-center mb-20">
+                    <h2 className="font-display text-4xl">Lifestyle</h2>
+                    <p className="text-gray-500 mt-4 text-sm tracking-wide">日常に溶け込み、ふとした瞬間に存在を主張する。</p>
+                  </FadeIn>
+                  <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-1">
+                    <LifestyleCard time="08:00 AM" title="Morning Routine" desc="朝、シャツの袖口から覗く文字盤。" img="https://images.unsplash.com/photo-1495856458515-0637185db551?q=80&w=2070&auto=format&fit=crop" />
+                    <LifestyleCard time="02:00 PM" title="Business Focus" desc="会議中、無意識に目に入る針の動き。" img="https://i.imgur.com/wlOLz16.png" delay={100} />
+                    <LifestyleCard time="08:00 PM" title="Evening Calm" desc="夜、外したときに感じる確かな重み。" img="https://images.unsplash.com/photo-1559583109-3e7968136c99?q=80&w=2070&auto=format&fit=crop" delay={200} />
+                  </div>
+                </section>
+
+                <section ref={sectionRefs.stores} data-home-section="true" className="py-32 px-6 bg-[#0c0c0c]">
+                  <div className="max-w-7xl mx-auto">
+                    <FadeIn className="text-center mb-24">
+                      <h2 className="font-display text-4xl mb-4">Why Choose Us</h2>
+                      <p className="text-gray-500 text-sm tracking-wide">私たちが選ばれる理由。それは、スペック以上の価値への共感です。</p>
+                    </FadeIn>
+                    <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                      {[
+                        { iconTop: Zap, icon: Gem, title: "Direct to Consumer", sub: "適正価格の追求", body: "中間業者を徹底的に排除し、その分を素材と職人の技術に還元。本来であれば倍以上の価格になる品質を、適正な価格で提供します。" },
+                        { iconTop: RefreshCw, icon: Settings, title: "Maintainability", sub: "修理可能な構造", body: "使い捨てではなく、修理して使い続けることを前提とした設計。全てのパーツは分解可能で、世代を超えて受け継がれることを目指しています。" },
+                        { iconTop: Star, icon: Check, title: "Essential Design", sub: "普遍的な美しさ", body: "流行を追うのではなく、10年後も手首で輝くデザインを追求。足すことよりも引くことに時間をかけ、本質的な美しさだけを残しました。" },
+                        { iconTop: Users, icon: Heart, title: "Community", sub: "所有する喜び", body: "購入は終わりではなく、始まりです。オーナー専用のサポートや限定イベントを通じて、時計と共に歩む時間を豊かに彩ります。" },
+                      ].map((c, i) => (
+                        <div key={i} className="group relative bg-[#0a0a0a] border border-white/5 hover:border-white/20 p-8 transition-colors duration-500 h-full flex flex-col">
+                          <div className="absolute top-0 right-0 p-6 opacity-20 group-hover:opacity-100 transition-opacity duration-500">
+                            <c.iconTop className="text-white w-12 h-12 stroke-[0.5]" />
+                          </div>
+                          <div className="mb-6 w-12 h-12 rounded-full bg-white/5 flex items-center justify-center border border-white/10 group-hover:bg-white/10 transition-colors">
+                            <c.icon size={20} className="text-gray-300" />
+                          </div>
+                          <h3 className="text-xl text-white font-serif mb-4">{c.title}</h3>
+                          <p className="text-xs text-gray-500 uppercase tracking-widest mb-4">{c.sub}</p>
+                          <p className="text-gray-400 text-sm leading-relaxed flex-1">{c.body}</p>
+                        </div>
+                      ))}
+                    </StaggerContainer>
+                  </div>
+                </section>
+
+                <section data-home-section="true" className="py-32 px-6 bg-[#080808]">
+                  <FadeIn className="text-center mb-20">
+                    <h2 className="font-display text-4xl mb-4">Voice</h2>
+                    <p className="text-gray-500">実際に愛用されている方々の声</p>
+                  </FadeIn>
+                  <div className="overflow-x-auto pb-12 hide-scrollbar">
+                    <div className="flex md:grid md:grid-cols-3 gap-8 max-w-7xl mx-auto min-w-[300px] px-4 md:px-0">
+                      {[
+                        { role: "30代・会社員", text: "正直、最初はデザインに惹かれただけでした。ですが、毎日身につけるうちに、この腕時計の本当の良さに気づきました。スーツにも違和感なく馴染み、打ち合わせ中にさりげなく視線を落としたときの安心感があります。", comment: "動作が、気持ちを整えるきっかけに。", img: "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=2000&auto=format&fit=crop" },
+                        { role: "20代・デザイナー", text: "デザインが主張しすぎないところが気に入っています。トレンドに寄せた腕時計は、どうしても数年で飽きてしまうので。この時計は、服装やシーンを選ばず、自然に馴染むのが魅力です。", comment: "毎日これを選んでしまいます。", img: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?q=80&w=2000&auto=format&fit=crop" },
+                        { role: "40代・自営業", text: "年齢を重ねるにつれて、派手なものより“長く使えるか”を重視するようになりました。この腕時計は、購入した瞬間よりも、数ヶ月使ってからの満足度の方が高いと感じています。", comment: "一生使ってもいいと思えた一本。", img: "https://images.unsplash.com/photo-1542596594-649edbc13630?q=80&w=2000&auto=format&fit=crop" },
+                      ].map((review, i) => (
+                        <div key={i} className="group flex-shrink-0 w-[85vw] md:w-auto flex flex-col bg-[#0c0c0c] border border-white/5 hover:border-white/20 transition-colors duration-500">
+                          <div className="h-56 overflow-hidden relative">
+                            <img src={review.img} alt={review.role} loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-[1.5s] group-hover:scale-105 opacity-60 group-hover:opacity-100 grayscale group-hover:grayscale-0" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#0c0c0c] to-transparent" />
+                            <div className="absolute bottom-6 left-6">
+                              <span className="inline-block px-4 py-1.5 bg-black/50 backdrop-blur-md border border-white/10 text-[10px] tracking-wider text-gray-200">{review.role}</span>
+                            </div>
+                          </div>
+                          <div className="p-8 flex-1 flex flex-col">
+                            <p className="text-white/20 mb-6 text-2xl leading-none select-none">“</p>
+                            <p className="text-gray-400 text-sm leading-7 mb-8 flex-1 font-light">{review.text}</p>
+                            <p className="text-white text-xs tracking-wide font-medium pt-6 border-t border-white/5">{review.comment}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <FadeIn className="max-w-4xl mx-auto bg-[#080808] border border-white/10 p-10 md:p-16 relative overflow-visible mt-16">
+                    <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#080808] p-4 border border-white/10 shadow-2xl">
+                      <Star className="text-white fill-white" size={20} />
+                    </div>
+                    <h3 className="text-center font-serif text-xl text-white mb-12 pt-4">ユーザー共通の評価</h3>
+                    <div className="grid md:grid-cols-2 gap-16 items-center">
+                      <ul className="space-y-6">
+                        {["毎日身につけるほど馴染むデザイン", "服装やシーンを選ばない汎用性", "長時間着用しても疲れにくい装着感", "数ヶ月後に実感できる満足度の高さ"].map((item, i) => (
+                          <li key={i} className="flex items-center gap-4 text-gray-400 group">
+                            <div className="w-1.5 h-1.5 rounded-full bg-gray-700 group-hover:bg-white transition-colors" />
+                            <span className="text-sm tracking-wide group-hover:text-gray-200 transition-colors">{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="flex items-center justify-center md:border-l border-white/10 md:pl-16 relative">
+                        <p className="text-lg font-serif text-gray-200 leading-loose italic relative z-10 text-center md:text-left">"派手さではなく、<br />確かな満足感。<br />それが、この腕時計が<br />選ばれている理由です。"</p>
+                      </div>
+                    </div>
+                  </FadeIn>
+                </section>
+
+                <section data-home-section="true" className="py-32 px-6 bg-[#0c0c0c] border-y border-white/5">
+                  <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-20">
+                    <div className="space-y-10">
+                      <FadeIn>
+                        <h2 className="font-display text-4xl mb-6">Customize</h2>
+                        <p className="text-gray-500 mb-8 text-sm">細部まで選ぶことで、その腕時計は「あなたのもの」になります。</p>
+                      </FadeIn>
+                      <div className="space-y-6 interactive-prevent">
+                        <div className="group p-6 border border-white/10 hover:border-white/40 cursor-pointer transition-all duration-500">
+                          <p className="text-[10px] text-gray-500 uppercase tracking-[0.2em] mb-4">Case Color</p>
+                          <div className="flex space-x-6">
+                            <div className="w-10 h-10 rounded-full bg-gray-300 ring-1 ring-offset-4 ring-offset-[#0c0c0c] ring-transparent group-hover:ring-white/40 transition-all" />
+                            <div className="w-10 h-10 rounded-full bg-[#1a1a1a] border border-gray-600" />
+                            <div className="w-10 h-10 rounded-full bg-[#c5a059]" />
+                          </div>
+                        </div>
+                        <div className="group p-6 border border-white/10 hover:border-white/40 cursor-pointer transition-all duration-500">
+                          <p className="text-[10px] text-gray-500 uppercase tracking-[0.2em] mb-4">Strap Material</p>
+                          <div className="flex justify-between items-center">
+                            <span className="text-gray-300 tracking-wide font-light">Premium Leather - Black</span>
+                            <ChevronRight size={16} className="text-gray-600 group-hover:translate-x-2 transition-transform duration-300" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="space-y-10">
+                      <FadeIn delay={200}>
+                        <h2 className="font-display text-4xl mb-6">Support</h2>
+                        <p className="text-gray-500 mb-8 text-sm">長く使う腕時計だから、長く付き合える体制を。</p>
+                      </FadeIn>
+                      <ul className="space-y-8">
+                        {[
+                          { title: "Long-term Warranty", desc: "5年間の品質保証", icon: Award },
+                          { title: "Maintenance", desc: "専門技師によるオーバーホール対応", icon: PenTool },
+                          { title: "Concierge", desc: "オーナー様専用サポート窓口", icon: Heart },
+                        ].map((item, i) => (
+                          <li key={i} className="flex items-start space-x-6 group">
+                            <div className="p-3 bg-white/5 rounded-sm group-hover:bg-white/10 transition-colors">
+                              <item.icon size={20} className="text-gray-400 group-hover:text-white transition-colors" />
+                            </div>
+                            <div>
+                              <h4 className="text-gray-200 font-medium mb-1 tracking-wide">{item.title}</h4>
+                              <p className="text-xs text-gray-500">{item.desc}</p>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </section>
+              </>
+            )}
+
+            {route === "collection" && <CollectionPage navigate={navigate} />}
+            {route === "collection-classic" && (
+              <SeriesDetailPage
+                navigate={navigate}
+                title="Classic Series"
+                subtitle="普遍の美しさ。長く寄り添う一本。"
+                heroImg="https://images.unsplash.com/photo-1524592094714-0f0654e20314?q=80&w=1999&auto=format&fit=crop"
+                statement="流行ではなく、時間と共に価値が増すものを。"
+                sections={SERIES_SECTIONS.classic}
+              />
+            )}
+            {route === "collection-modern" && (
+              <SeriesDetailPage
+                navigate={navigate}
+                title="Modern Series"
+                subtitle="都市に馴染む、静かなミニマル。"
+                heroImg="https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3?q=80&w=1894&auto=format&fit=crop"
+                statement="都市の速度に、余白を。"
+                sections={SERIES_SECTIONS.modern}
+              />
+            )}
+            {route === "collection-future" && (
+              <SeriesDetailPage
+                navigate={navigate}
+                title="Future Series"
+                subtitle="腕時計の可能性を拡張する提案。"
+                heroImg="https://images.unsplash.com/photo-1508057198894-247b23fe5ade?q=80&w=2070&auto=format&fit=crop"
+                statement="次の10年を、どう生きるかを選ぶ。"
+                sections={SERIES_SECTIONS.future}
+              />
+            )}
+            {route === "about" && <AboutPage navigate={navigate} />}
+            {route === "support" && <SupportPage navigate={navigate} />}
+            {route === "contact" && <ContactPage navigate={navigate} />}
+
+            <SiteFooter navigate={navigate} />
+          </div>
+        );
+      };
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
